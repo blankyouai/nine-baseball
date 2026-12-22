@@ -81,9 +81,13 @@ tr.me td{color:var(--amber)} tr.sel td{background:var(--panel2)}
 .statg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;font-size:12px;color:var(--dim)}
 .statg b{display:block;font-family:var(--mono);color:var(--chalk);font-size:15px}
 .big{font-family:var(--display);font-size:30px;line-height:1.15}
+.picks{display:flex;flex-wrap:wrap;gap:8px}
+.pick{background:var(--fence);border:2px solid var(--line);border-radius:10px;padding:5px;cursor:pointer;line-height:0}
+.pick.on{border-color:var(--amber);background:var(--panel2)}
+.sw{width:34px;height:34px;border-radius:50%;display:block}
 .who{display:flex;gap:8px;align-items:center;min-width:0}.who>span{min-width:0}
 .av{flex:none;display:block}
-.field{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
+.park{width:100%;height:auto;display:block;border-radius:8px;border:1px solid var(--line)}
 .msg{background:#0a2219;border-left:3px solid var(--amber);padding:8px 10px;border-radius:0 8px 8px 0;font-size:14px}
 </style>
 
@@ -100,6 +104,8 @@ tr.me td{color:var(--amber)} tr.sel td{background:var(--panel2)}
     <h3>팀 창단 신청서</h3>
     <div class="field"><label for="f-name">감독 이름</label><input type="text" id="f-name" maxlength="10" placeholder="예: 김감독"></div>
     <div class="field"><label for="f-team">팀 이름</label><input type="text" id="f-team" maxlength="14" placeholder="예: 일요일 나인"></div>
+    <div class="field"><span class="lab">팀 엠블럼</span><div class="picks" id="pick-em"></div></div>
+    <div class="field"><span class="lab">팀 색상 <span class="muted">모자와 유니폼에 쓰인다</span></span><div class="picks" id="pick-col"></div></div>
     <div class="field"><span class="lab">역할</span>
       <div class="seg">
         <label><input type="radio" name="f-role" id="f-role-p" value="p" checked><span>감독 겸 선수<br><span class="small muted">직접 뛴다. 주간 행동 2회</span></span></label>
@@ -110,6 +116,7 @@ tr.me td{color:var(--amber)} tr.sel td{background:var(--panel2)}
       <input type="range" id="f-age" min="25" max="60" value="38">
       <div class="msg small" id="f-age-d">선수 능력 50 · 통솔 47 · 인맥 33. 나이가 많을수록 선수들이 작전을 잘 따르고 인맥이 넓지만 몸이 안 따라준다. 젊을수록 잘 뛰지만 사인을 무시당하고 야근에 자주 잡힌다.</div>
     </div>
+    <div class="field"><span class="lab">감독 얼굴</span><div class="picks" id="pick-face"></div></div>
     <div class="grid2">
       <div class="field"><label for="f-pos">내 포지션</label>
         <select id="f-pos"><option value="P">투수</option><option value="C">포수</option><option value="IF">내야수</option><option value="OF">외야수</option></select></div>
@@ -169,7 +176,7 @@ function mgrLead(age){return cl(Math.round(22+(age-25)*1.9),20,88)}
 function mgrNet(age){return cl(Math.round(10+(age-25)*1.8),10,90)}
 function makeMgrPlayer(m){
   const a=mgrAbility(m.age,m.pro), isP=m.pos==='P', c=x=>cl(Math.round(x),5,99);
-  return {id:0,mgr:true,n:m.name,age:m.age,pos:m.pos,pro:m.pro,con:c(isP?a-6:a+4),pow:c(isP?a-6:a+2),spd:c(a-Math.max(0,m.age-35)*.5),def:c(a+(isP?0:4)),
+  return {id:0,mgr:true,face:m.face,n:m.name,age:m.age,pos:m.pos,pro:m.pro,con:c(isP?a-6:a+4),pow:c(isP?a-6:a+2),spd:c(a-Math.max(0,m.age-35)*.5),def:c(a+(isP?0:4)),
     stf:c(isP?a+6:a-18),ctl:c(isP?a+6:a-18),sta:c(isP?a+4:a-8),type:'std',dil:100,mor:100,src:'감독',inj:0,gear:{},s:newStats()};
 }
 const players=()=>G.roster, byId=id=>G.roster.find(p=>p.id===id)||(G.pre&&G.pre.mercs.find(p=>p.id===id));
@@ -180,8 +187,8 @@ const allMor=d=>G.roster.forEach(p=>{if(!p.mgr)p.mor=cl(p.mor+(d<0&&G.team.conce
 
 /* ============ 시작 ============ */
 function startGame(c){
-  G={v:1,nextId:1,mgr:{name:c.name,age:c.age,playing:c.playing,pos:c.pos,pro:c.pro,lead:mgrLead(c.age),net:mgrNet(c.age),family:70},
-    team:{name:c.team,concept:c.concept,funds:320,dues:3},roster:[],season:1,div:0,week:1,ap:0,items:{lesson:1,bat:0,glove:0,spike:0,care:0},coach:null,
+  G={v:1,nextId:1,mgr:{name:c.name,age:c.age,playing:c.playing,pos:c.pos,pro:c.pro,lead:mgrLead(c.age),net:mgrNet(c.age),family:70,face:c.face|0},
+    team:{name:c.team,concept:c.concept,funds:320,dues:3,em:c.em|0,col:c.col|0},roster:[],season:1,div:0,week:1,ap:0,items:{lesson:1,bat:0,glove:0,spike:0,care:0},coach:null,
     rivals:[],forfeits:0,news:[],cands:[],hist:[],career:{w:0,l:0,d:0,titles:[],champs:0,bestDiv:0,ignored:0},phase:'hub',event:null,pre:null,last:null,se:null};
   if(c.playing)G.roster.push(makeMgrPlayer(G.mgr));
   const need=['P','P','P','C','C','IF','IF','IF','IF','OF','OF','OF','OF'];
@@ -507,10 +514,35 @@ function nextSeason(){
 
 
 /* ============ 그림: 선수 캐릭터와 구장 ============ */
+
+const COLS=[{n:'노랑',c:'#ffc531',b:'#d9a21c',d:'#0f3528'},{n:'주황',c:'#e2713f',b:'#b9532a',d:'#f3f0e4'},{n:'빨강',c:'#e0474c',b:'#b12f35',d:'#f3f0e4'},{n:'하늘',c:'#6ec1e4',b:'#3f97bd',d:'#0f3528'},{n:'초록',c:'#58c27d',b:'#35995a',d:'#0f3528'},{n:'보라',c:'#a78bfa',b:'#7c5fd6',d:'#f3f0e4'},{n:'남색',c:'#4263eb',b:'#2942a8',d:'#f3f0e4'}];
+const FACES=[{skin:0,gl:0,beard:0,look:'std',n:'담백한 얼굴'},{skin:1,gl:1,beard:0,look:'std',n:'안경'},{skin:2,gl:0,beard:1,look:'std',n:'턱수염'},{skin:0,gl:0,beard:2,look:'std',n:'콧수염'},{skin:1,gl:1,beard:1,look:'std',n:'안경과 수염'},{skin:2,gl:0,beard:0,look:'clutch',n:'매서운 눈'},{skin:3,gl:0,beard:0,look:'party',n:'웃는 상'},{skin:1,gl:0,beard:2,look:'slow',n:'졸린 눈'}];
+const EMB=['교차 배트','불꽃 공','방패와 별','번개','산','홈플레이트','왕관','파도'];
+let SETUP={em:0,col:0,face:0};
+const teamCol=()=>COLS[(G?G.team.col:SETUP.col)|0]||COLS[0];
+const mgrP=()=>G.roster.find(p=>p.mgr)||{id:0,mgr:true,n:G.mgr.name,age:G.mgr.age,type:'std',face:G.mgr.face};
+function emblem(i,z=40){
+  const c=teamCol().c,w='#f3f0e4';i=i|0;const m=[
+  `<g stroke="${w}" stroke-width="3.2" stroke-linecap="round"><path d="M11 29L27 11"/><path d="M29 29L13 11"/></g><circle cx="20" cy="27.5" r="4" fill="${c}" stroke="#0a2219"/>`,
+  `<path d="M20 5c2 5 9 7 9 15a9 9 0 0 1-18 0c0-4 2-6 4-8 0 3 1 4 2 4 0-4 1-8 3-11z" fill="${c}"/><circle cx="20" cy="22" r="6" fill="${w}"/><path d="M16.5 18.5c1.5 2 1.5 5 0 7M23.5 18.5c-1.5 2-1.5 5 0 7" fill="none" stroke="#e0474c" stroke-width=".9"/>`,
+  `<path d="M20 6l11 4v9c0 7-5 11-11 14-6-3-11-7-11-14v-9z" fill="${c}"/><path d="M20 12l2.1 4.6 5 .5-3.8 3.3 1.1 4.9-4.4-2.6-4.4 2.6 1.1-4.9-3.8-3.3 5-.5z" fill="${w}"/>`,
+  `<path d="M23 5L10 22h8l-2 13 14-18h-8z" fill="${c}" stroke="${w}" stroke-width="1" stroke-linejoin="round"/>`,
+  `<circle cx="27" cy="12" r="4" fill="${w}"/><path d="M5 31l10-16 6 9 4-5 10 12z" fill="${c}"/><path d="M15 15l-3 5 3-1 2 2 1.6-2.2z" fill="${w}"/>`,
+  `<path d="M9 10h22v11L20 33 9 21z" fill="${w}"/><text x="20" y="25" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-weight="600" font-size="15" fill="#0a2219">9</text><path d="M9 10h22" stroke="${c}" stroke-width="3"/>`,
+  `<path d="M8 28L6 13l8 7 6-11 6 11 8-7-2 15z" fill="${c}"/><rect x="8" y="29.5" width="24" height="3.5" rx="1" fill="${w}"/>`,
+  `<path d="M5 17c4-6 8-6 11 0s8 6 11 0 6-4 8-2" fill="none" stroke="${c}" stroke-width="3.2" stroke-linecap="round"/><path d="M5 26c4-6 8-6 11 0s8 6 11 0 6-4 8-2" fill="none" stroke="${w}" stroke-width="3.2" stroke-linecap="round"/>`][i]||'';
+  return `<svg class="av" width="${z}" height="${z}" viewBox="0 0 40 40" role="img" aria-label="${EMB[i]||''} 엠블럼"><circle cx="20" cy="20" r="19" fill="#0a2219" stroke="${c}" stroke-width="2"/>${m}</svg>`;
+}
+function renderPickers(){
+  const g=id=>document.getElementById(id);if(!g('pick-em'))return;const age=+g('f-age').value,b=(k,i,n,inner)=>`<button type="button" class="pick ${SETUP[k]===i?'on':''}" data-a="pick" data-v="${k}:${i}" aria-label="${n}" aria-pressed="${SETUP[k]===i}">${inner}</button>`;
+  g('pick-em').innerHTML=EMB.map((n,i)=>b('em',i,n,emblem(i,44))).join('');
+  g('pick-col').innerHTML=COLS.map((c,i)=>b('col',i,c.n,`<span class="sw" style="background:${c.c}"></span>`)).join('');
+  g('pick-face').innerHTML=FACES.map((f,i)=>b('face',i,f.n,avatar({id:900+i,mgr:true,n:f.n,age,type:'std',face:i},48))).join('');
+}
 const hsh=p=>{let h=(p.id+7)*2654435761>>>0;for(const c of p.n)h=(h*31+c.charCodeAt(0))>>>0;return h};
 function avatar(p,z=34){
-  const h=hsh(p),skin=['#f1c9a5','#e8b88f','#d9a273','#f6d7b8'][h%4],old=p.age>=45,hair=old?'#b9bcc0':['#1d1a18','#2b211b','#3a2a1e'][(h>>3)%3];
-  const cap=p.mgr?'#e2713f':p.merc?'#8fa39a':'#ffc531',brim=p.mgr?'#b9532a':p.merc?'#6f837a':'#d9a21c',t=p.type,ink='#2a1c14';
+  const h=hsh(p),F=p.face!=null?FACES[p.face]:null,skin=['#f1c9a5','#e8b88f','#d9a273','#f6d7b8'][F?F.skin:h%4],old=p.age>=45,hair=old?'#b9bcc0':['#1d1a18','#2b211b','#3a2a1e'][(h>>3)%3];
+  const tc=teamCol(),cap=p.merc?'#8fa39a':tc.c,brim=p.merc?'#6f837a':tc.b,t=F?F.look:p.type,ink='#2a1c14';
   let eyes=`<circle cx="16.5" cy="21.5" r="1.1" fill="${ink}"/><circle cx="23.5" cy="21.5" r="1.1" fill="${ink}"/>`,brow='',mouth=`<path d="M17.5 26.2h5" stroke="${ink}" stroke-width="1" stroke-linecap="round"/>`,extra='';
   if(t==='slow')eyes=`<path d="M15.2 21.8h2.6M22.2 21.8h2.6" stroke="${ink}" stroke-width="1.1" stroke-linecap="round"/>`;
   if(t==='fast')eyes=`<circle cx="16.5" cy="21.3" r="1.6" fill="#fff"/><circle cx="23.5" cy="21.3" r="1.6" fill="#fff"/><circle cx="16.5" cy="21.3" r=".8" fill="${ink}"/><circle cx="23.5" cy="21.3" r=".8" fill="${ink}"/>`;
@@ -519,16 +551,16 @@ function avatar(p,z=34){
   if(t==='moody')mouth=`<path d="M17 26.6c1-1.2 2-1.2 3 0s2 1.2 3 0" fill="none" stroke="${ink}" stroke-width="1" stroke-linecap="round"/>`;
   if(t==='grinder')extra+=`<path d="M28.6 19.5c1 1.6 1.5 2.4 1.5 3.1a1.5 1.5 0 0 1-3 0c0-.7.5-1.5 1.5-3.1z" fill="#8fd0e8"/>`;
   if(t==='glass')extra+=`<rect x="22" y="23.6" width="5" height="2.2" rx="1" fill="#f3f0e4" stroke="#c9b28a" stroke-width=".4" transform="rotate(-20 24.5 24.7)"/>`;
-  if(h%5===0)extra+=`<g fill="none" stroke="${ink}" stroke-width=".8"><circle cx="16.5" cy="21.5" r="2.5"/><circle cx="23.5" cy="21.5" r="2.5"/><path d="M19 21.5h2"/></g>`;
-  if(p.age>32&&(h>>5)%4===1)extra+=`<path d="M13.2 24.5c.8 5 3.4 6.6 6.8 6.6s6-1.6 6.8-6.6c-1.6 3-4 3.6-6.8 3.6s-5.2-.6-6.8-3.6z" fill="${hair}" opacity=".85"/>`;
-  else if(p.age>36&&(h>>5)%4===2)extra+=`<path d="M17 24.6h6" stroke="${hair}" stroke-width="1.4" stroke-linecap="round"/>`;
+  if(F?F.gl:h%5===0)extra+=`<g fill="none" stroke="${ink}" stroke-width=".8"><circle cx="16.5" cy="21.5" r="2.5"/><circle cx="23.5" cy="21.5" r="2.5"/><path d="M19 21.5h2"/></g>`;
+  const bd=F?F.beard:(p.age>32&&(h>>5)%4===1?1:p.age>36&&(h>>5)%4===2?2:0);if(bd===1)extra+=`<path d="M13.2 24.5c.8 5 3.4 6.6 6.8 6.6s6-1.6 6.8-6.6c-1.6 3-4 3.6-6.8 3.6s-5.2-.6-6.8-3.6z" fill="${hair}" opacity=".85"/>`;
+  else if(bd===2)extra+=`<path d="M17 24.6h6" stroke="${hair}" stroke-width="1.4" stroke-linecap="round"/>`;
   if(p.inj)extra+=`<circle cx="31" cy="9" r="5.5" fill="#e2713f"/><path d="M31 6v6M28 9h6" stroke="#fff" stroke-width="1.6"/>`;
   return `<svg class="av" width="${z}" height="${z}" viewBox="0 0 40 40" role="img" aria-label="${esc(p.n)} 캐릭터"><circle cx="20" cy="20" r="20" fill="#0a2219"/><clipPath id="c${p.id}"><circle cx="20" cy="20" r="20"/></clipPath><g clip-path="url(#c${p.id})">
   <path d="M5 41c0-8 6-11.5 15-11.5S35 33 35 41z" fill="#f3f0e4"/><path d="M17 29.6l3 4 3-4" fill="none" stroke="${cap}" stroke-width="1.4"/>
   <rect x="17.3" y="26" width="5.4" height="5" fill="${skin}"/><circle cx="20" cy="20.5" r="8.6" fill="${skin}"/>
   <path d="M11.3 20.5v-4h2.2v4.6zM28.7 20.5v-4h-2.2v4.6z" fill="${hair}"/>
   <path d="M10.6 17.4C10.6 10.6 14.6 7 20 7s9.4 3.6 9.4 10.4z" fill="${cap}"/><path d="M9.6 17.2h14.2c3.4 0 6 .9 7.4 2.5H9.6z" fill="${brim}"/>
-  ${p.mgr?'<path d="M20 9.6l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z" fill="#fff"/>':'<circle cx="20" cy="12.2" r="1.7" fill="#0f3528"/>'}
+  ${p.mgr?`<path d="M20 9.6l1 2.2 2.4.2-1.8 1.6.6 2.3-2.2-1.3-2.2 1.3.6-2.3-1.8-1.6 2.4-.2z" fill="${tc.d}"/>`:`<circle cx="20" cy="12.2" r="1.7" fill="${tc.d}"/>`}
   ${brow}${eyes}${mouth}${extra}</g></svg>`;
 }
 const who=(p,inner,z)=>`<span class="who">${avatar(p,z)}<span>${inner}</span></span>`;
@@ -544,7 +576,7 @@ function field(d){
   if(d===4)back=`<path d="M0 30h360v44H0z" fill="#33506e"/>${Array.from({length:120},(_,i)=>`<circle cx="${6+(i%30)*12}" cy="${36+Math.floor(i/30)*9+(i%2)*2}" r="2.2" fill="${['#ffc531','#f3f0e4','#e2713f','#8fd0e8'][(i*7)%4]}"/>`).join('')}<rect x="140" y="6" width="80" height="26" rx="2" fill="#0a2219" stroke="#f3f0e4"/><text x="180" y="24" text-anchor="middle" font-family="IBM Plex Mono,monospace" font-size="11" fill="#ffc531">PLAY BALL</text>`;
   const fence=d>=2?`<path d="M0 78Q180 52 360 78v8Q180 60 0 86z" fill="${d===4?'#1b3f8a':'#0f3528'}"/><path d="M0 78Q180 52 360 78" fill="none" stroke="#ffc531" stroke-width="1.5"/>`:'';
   const stripes=d>=2?[0,1,2,3,4,5].map(i=>`<path d="M${i*72-20} 150L${150+i*12} 70h${12}L${i*72+52} 150z" fill="#fff" opacity=".05"/>`).join(''):'';
-  return `<svg class="field" viewBox="0 0 360 150" role="img" aria-label="${PARK[d]}"><defs><linearGradient id="sk${d}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
+  return `<svg class="park" viewBox="0 0 360 150" role="img" aria-label="${PARK[d]}"><defs><linearGradient id="sk${d}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky[0]}"/><stop offset="1" stop-color="${sky[1]}"/></linearGradient></defs>
   <rect width="360" height="150" fill="url(#sk${d})"/>${d===0?'<circle cx="300" cy="24" r="12" fill="#fff3d6"/>':''}${back}
   <path d="M0 80Q180 54 360 80v70H0z" fill="${grass}"/>${stripes}${fence}
   <path d="M180 146L72 108l108-22 108 22z" fill="${dirt}"/>${turf?'':`<path d="M180 136L104 109l76-15 76 15z" fill="${grass}"/>`}
@@ -559,7 +591,7 @@ const $app=typeof document!=='undefined'?document.getElementById('app'):{};
 function save(){try{localStorage.setItem(SAVE,JSON.stringify(G))}catch(e){}}
 function hud(){
   const m=G.mgr,f=G.team.funds,fam=cl(m.family,0,100);
-  return `<div class="hud"><div class="row sp"><span class="t">${esc(G.team.name)}</span><span class="tag a">${G.season}년차 · ${DIVS[G.div]} · ${Math.min(G.week,7)}/7주</span></div>
+  return `<div class="hud"><div class="row sp"><span class="who">${emblem(G.team.em,32)}<span class="t">${esc(G.team.name)}</span></span><span class="tag a">${G.season}년차 · ${DIVS[G.div]} · ${Math.min(G.week,7)}/7주</span></div>
   <div class="stats"><div>팀 자금<b class="${f<0?'bad':''}">${f}만</b></div><div>통솔<b>${m.lead}</b></div><div>인맥<b>${m.net}</b></div><div>행동<b>${'●'.repeat(G.ap)}${'○'.repeat(Math.max(0,(m.playing?2:3)-G.ap))}</b></div></div>
   <div><div class="row sp small"><span class="muted">가정 평화</span><span class="num ${fam<=25?'':'muted'}" style="${fam<=25?'color:var(--clay)':''}">${fam}</span></div><div class="bar"><i class="${fam<=25?'bad':''}" style="width:${fam}%"></i></div></div></div>`;
 }
@@ -631,11 +663,12 @@ function vMarket(){
 }
 function vRecord(){
   const c=G.career,m=G.mgr;
-  return `<div class="card"><h3>감독 ${esc(m.name)}</h3><div class="small muted">${m.age}세 · ${m.playing?'감독 겸 '+POS[m.pos]:'감독 전임'}${m.pro?' · 선출':''} · 팀 컨셉 ${CONCEPT[G.team.concept]}</div>
+  return `<div class="card"><div class="who">${avatar(mgrP(),64)}${emblem(G.team.em,44)}</div><h3>감독 ${esc(m.name)}</h3><div class="small muted">${m.age}세 · ${m.playing?'감독 겸 '+POS[m.pos]:'감독 전임'}${m.pro?' · 선출':''} · 팀 컨셉 ${CONCEPT[G.team.concept]}</div>
   <div class="big num">${c.w}승 ${c.l}패 ${c.d}무</div><div class="small muted">우승 ${c.champs}회 · 최고 ${DIVS[c.bestDiv]} · 작전 무시당한 횟수 ${c.ignored}</div></div>
   <div class="card"><h3>시즌 기록</h3>${G.hist.length?`<table><tr><th>시즌</th><th>리그</th><th>순위</th><th>전적</th></tr>${G.hist.map(x=>`<tr><td>${x.s}년차</td><td>${DIVS[x.div]}</td><td class="num">${x.rank}위</td><td class="num">${x.w}-${x.l}-${x.d}</td></tr>`).join('')}</table>`:'<div class="muted small">첫 시즌 진행 중.</div>'}</div>
   <div class="card"><h3>수상 내역</h3><ul class="news">${c.titles.map(t=>`<li>${esc(t)}</li>`).join('')||'<li class="muted">아직 없다.</li>'}</ul></div>
-  <div class="card"><h3>거취</h3>${UI.confirm?`<div class="small">정말 유니폼을 벗을까? 되돌릴 수 없다.</div><div class="grid2"><button class="btn warn" data-a="retire">은퇴한다</button><button class="btn" data-a="cancel">더 해 본다</button></div>`:`<button class="btn warn" data-a="askRetire">은퇴 선언</button>`}</div>`;
+  <div class="card"><h3>거취</h3>${UI.confirm?`<div class="small">정말 유니폼을 벗을까? 되돌릴 수 없다.</div><div class="grid2"><button class="btn warn" data-a="retire">은퇴한다</button><button class="btn" data-a="cancel">더 해 본다</button></div>`:`<button class="btn warn" data-a="askRetire">은퇴 선언</button>`}</div>
+  <div class="card"><h3>새 게임</h3>${UI.confirmNew?`<div class="small">지금 팀과 기록이 모두 지워진다.</div><div class="grid2"><button class="btn warn" data-a="newGame">지우고 새로 시작</button><button class="btn" data-a="cancel">취소</button></div>`:`<button class="btn" data-a="askNew">처음부터 다시 시작</button>`}</div>`;
 }
 function vPre(){
   const pre=G.pre,o=G.league[oppIdx()],all=pre.att.map(byId).concat(pre.mercs),n=all.length,ok=pre.lineup.length===9;
@@ -688,7 +721,7 @@ function vEnd(){
     age:['명예 은퇴','예순다섯. 리그 사무국이 공로패를 건넸다. 더그아웃 맨 끝자리에는 여전히 감독님 자리가 있다.'],
     legend:['정상에서 내려오다','1부리그 우승 트로피를 들고 은퇴를 선언했다. 루키리그에서 여기까지 온 팀은 흔치 않다.']}[G.endType];
   const pts=c.w*2+c.champs*30+c.bestDiv*25+c.titles.length*6+G.hist.length*3,title=pts<50?'동네 야구 아저씨':pts<130?'믿음직한 감독님':pts<260?'리그의 명장':'사회인야구의 전설';
-  return `${field(c.bestDiv)}<div class="hero"><h1>${E[0]}</h1><p>${esc(G.team.name)} · 감독 ${esc(m.name)} (${m.age}세)</p></div>
+  return `${field(c.bestDiv)}<div class="hero"><div class="who" style="margin-bottom:10px">${emblem(G.team.em,56)}${avatar(mgrP(),56)}</div><h1>${E[0]}</h1><p>${esc(G.team.name)} · 감독 ${esc(m.name)} (${m.age}세)</p></div>
   <div class="card"><div>${E[1]}</div></div>
   <div class="card"><h3>감독 통산</h3><div class="big num">${c.w}승 ${c.l}패 ${c.d}무</div><div class="small muted">${G.hist.length}시즌 · 우승 ${c.champs}회 · 최고 ${DIVS[c.bestDiv]} · 작전 무시당한 횟수 ${c.ignored}</div>
   <div>칭호: <b style="color:var(--amber)">${title}</b> <span class="small muted num">(${pts}점)</span></div></div>
@@ -699,9 +732,10 @@ function vEnd(){
 /* ============ 입력 ============ */
 const CLICK={
   create(){const g=id=>document.getElementById(id),age=+g('f-age').value;
-    startGame({name:g('f-name').value.trim()||'김감독',team:g('f-team').value.trim()||'일요일 나인',playing:g('f-role-p').checked,age,pos:g('f-pos').value,pro:g('f-pro').value==='1',concept:g('f-concept').value});UI={tab:'hub',sel:null,msg:''}},
+    startGame({name:g('f-name').value.trim()||'김감독',team:g('f-team').value.trim()||'일요일 나인',playing:g('f-role-p').checked,age,pos:g('f-pos').value,pro:g('f-pro').value==='1',concept:g('f-concept').value,em:SETUP.em,col:SETUP.col,face:SETUP.face});UI={tab:'hub',sel:null,msg:''}},
   resume(){try{G=JSON.parse(localStorage.getItem(SAVE))}catch(e){}if(G&&(G.phase==='match'))G.phase='pre'},
-  tab(v){UI.tab=v;UI.sel=null;UI.msg='';UI.confirm=false},
+  pick(v){const[k,i]=v.split(':');SETUP[k]=+i;renderPickers();return 1},
+  tab(v){UI.tab=v;UI.sel=null;UI.msg='';UI.confirm=false;UI.confirmNew=false},
   ev(v){resolveEvent(+v)},
   act(v){ACTS[v]();checkEnd();save()}, rec(v){ACTS.recruit(v);save()},
   sign(v){ACTS.sign(v);save()}, pass(v){ACTS.pass(v)}, hireCoach(){ACTS.hireCoach();save()},
@@ -712,18 +746,18 @@ const CLICK={
   mc(v){const p=MV.prompt;MV.prompt=null;p.res(+v);if(!MV||!MV.prompt&&!MV.wait)return 1;return 1},
   mnext(){const w=MV.wait;MV.wait=null;w();return 1}, mauto(){MV.auto=true;const w=MV.wait;MV.wait=null;w();return 1},
   next(){nextWeek()}, nextSeason(){nextSeason()},
-  askRetire(){UI.confirm=true}, cancel(){UI.confirm=false},
+  askRetire(){UI.confirm=true}, cancel(){UI.confirm=false;UI.confirmNew=false}, askNew(){UI.confirmNew=true}, newGame(){try{localStorage.removeItem(SAVE)}catch(e){}location.reload()},
   retire(){endGame('retire')}, endAge(){endGame('age')}, endLegend(){endGame('legend')},
   restart(){location.reload()}
 };
 function boot(saved){
   if(saved&&saved.v===1&&saved.roster){G=saved;if(G.phase==='match')G.phase='pre';render()}
   else{let s=null;try{s=JSON.parse(localStorage.getItem(SAVE))}catch(e){}
-    if(s&&s.v===1){const r=document.getElementById('resume');r.innerHTML=`<button class="btn go" data-a="resume">이어하기: ${esc(s.team.name)} (${s.season}년차 ${DIVS[s.div]})</button>`}}
+    if(s&&s.v===1&&s.roster){G=s;if(G.phase==='match')G.phase='pre';render()}}
   const ha=document.getElementById('hero-art');if(ha)ha.innerHTML=field(0);
-  const age=document.getElementById('f-age');
+  const age=document.getElementById('f-age');renderPickers();
   const upd=()=>{const a=+age.value,pro=document.getElementById('f-pro').value==='1',pl=document.getElementById('f-role-p').checked;document.getElementById('f-age-v').textContent=a;
-    document.getElementById('f-age-d').textContent=`${pl?`선수 능력 ${mgrAbility(a,pro)} · `:''}통솔 ${mgrLead(a)} · 인맥 ${mgrNet(a)}. `+(a<33?'잘 뛰지만 선수들이 사인을 자주 무시하고, 야근에 잡혀 결장하기 쉽다. 인맥도 좁다.':a<45?'능력과 통솔이 고르다. 무난한 출발.':'선수들이 작전을 잘 따르고 인맥으로 선출과 코치, 후원을 끌어온다. 대신 몸이 안 따라주고 다치기 쉽다.')+(pro?(a>=40?' 40세 이상 선출이라 규정 제한이 없다.':' 39세 이하 선출이라 본인이 선출 제한 한 자리를 차지한다.'):'')};
+    document.getElementById('f-age-d').textContent=`${pl?`선수 능력 ${mgrAbility(a,pro)} · `:''}통솔 ${mgrLead(a)} · 인맥 ${mgrNet(a)}. `+(a<33?'잘 뛰지만 선수들이 사인을 자주 무시하고, 야근에 잡혀 결장하기 쉽다. 인맥도 좁다.':a<45?'능력과 통솔이 고르다. 무난한 출발.':'선수들이 작전을 잘 따르고 인맥으로 선출과 코치, 후원을 끌어온다. 대신 몸이 안 따라주고 다치기 쉽다.')+(pro?(a>=40?' 40세 이상 선출이라 규정 제한이 없다.':' 39세 이하 선출이라 본인이 선출 제한 한 자리를 차지한다.'):'');renderPickers()};
   if(age){document.addEventListener('input',e=>{if(e.target.id&&e.target.id.startsWith('f-'))upd()});document.addEventListener('change',e=>{if(e.target.name==='f-role'||e.target.id==='f-pro')upd()});upd()}
   $app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=CLICK[b.dataset.a];if(!f)return;const skip=f(b.dataset.v);if(!skip&&G)render()});
   $app.addEventListener('change',e=>{const c=e.target.dataset&&e.target.dataset.c;if(!c||!G||!G.pre)return;if(c==='sp'){autoLineup(+e.target.value)}else G.style=G.pre.style=e.target.value;render()});
